@@ -1,3 +1,29 @@
-# learning-project-template
+# _top
 
-Follow `LEARNING_PROJECT.md` to set up a project for learning [topic]. Work with me to define the learning goal and the first milestone, then update `README.md` and create `AGENTS.md` and `ROADMAP.md`.
+`_top` is a small Go reimplementation of the process table in Linux `top`. Its purpose is to learn how Linux exposes process information to user space and how a program turns that information into CPU and memory measurements.
+
+## Learning goals
+
+| Area | Depth | What you should be able to explain |
+| --- | --- | --- |
+| Processes and `/proc` | L2 · Internal mechanisms | How a PID identifies a process and how its name and state become visible to a Go program. |
+| Per-process CPU usage | L3 · Design and implementation | How two cumulative CPU-time readings and their elapsed time produce a percentage, and what `100%` represents. |
+| Per-process memory usage | L3 · Design and implementation | How to obtain and display resident set size (RSS), what it measures, and why touching allocated memory can affect it. |
+
+The primary depth is L3. The [learning project guide](LEARNING_PROJECT.md#learning-depth) defines each depth.
+
+## Scope
+
+The first milestone is a single snapshot of a specified PID showing its PID, name, state, and RSS. The final milestone is one plain-text table for multiple processes, sorted by CPU usage and showing PID, name, state, CPU usage, and RSS.
+
+Outside the core scope are a TUI, interactive controls, continuous refresh, and feature parity with `top`. System-wide CPU and memory summaries are optional follow-ups.
+
+## Status and how to run
+
+The learning plan is agreed. The Go command is pending. On Linux, you can inspect the fields for your current shell as a preview of the first milestone.
+
+```sh
+awk '/^(Name|Pid|State|VmRSS):/ { print }' "/proc/$$/status"
+```
+
+See the [roadmap](ROADMAP.md) for the experiments, expected observations, and milestone status.

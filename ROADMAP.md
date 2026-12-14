@@ -1,0 +1,55 @@
+# _top Learning Roadmap
+
+## Goal and depth
+
+Build a small Go command that makes Linux process observations and resource measurements explainable. By the end of the core path, the learner should be able to trace a displayed process row from its `/proc` inputs through the CPU calculation and memory unit conversion to the output.
+
+The primary depth is **L3 (Design and Implementation)**. The first theme introduces Linux processes and `/proc` at **L2 (Internal Mechanisms)**. A theme is complete when its result is reproducible and the learner has demonstrated the intended understanding, as described in [LEARNING_PROJECT.md](LEARNING_PROJECT.md).
+
+## Milestones
+
+| Milestone | Observable result | Status |
+| --- | --- | --- |
+| First snapshot | On Linux, the command prints PID, name, state, and RSS for a specified live process. The learner can match the output to its `/proc` entry. | Planned |
+| Core command | On Linux, the command samples multiple processes and prints one table sorted by CPU usage, with PID, name, state, CPU usage, and RSS. | Planned |
+
+## Core learning themes
+
+### 1. Observe one process
+
+- **Question** How does a Go program obtain the information Linux exposes about an individual process?
+- **Depth** L2.
+- **Experiment** Open `/proc/<pid>/status` for a live process and identify its PID, name, state, and RSS. Build a one-shot Go command that reads and displays the same fields for a specified PID. Use the RSS field directly as a starting point for the later memory experiment.
+- **Observable result** The learner can trace a row back to the source fields and explain how the PID selects the process entry. Use a long-lived process for the comparison so that both reads can observe it.
+
+### 2. Compute per-process CPU usage
+
+- **Question** How do cumulative CPU-time counters become a CPU usage percentage for a sampling interval?
+- **Depth** L3.
+- **Experiment** Read the same process’s user and system CPU-time counters from `/proc/<pid>/stat` twice. Relate the counter units to elapsed time, choose and document what `100%` means, and calculate CPU usage from the two observations. Compare a CPU-bound process with one that spends the interval waiting.
+- **Observable result** The CPU-bound process shows higher usage over the same interval. The learner can trace one result from the raw readings to the displayed percentage and explain the chosen normalization.
+
+### 3. Interpret per-process memory usage
+
+- **Question** What does RSS measure, and how does the program turn the reported value into a column with a clear unit?
+- **Depth** L3.
+- **Experiment** Read RSS from `/proc/<pid>/status` and keep its units explicit during parsing and display. Use a small workload that maps a memory region and pauses before and after writing across it so RSS can be sampled at both stages.
+- **Observable result** The learner can compare the two readings, explain the observed RSS change and its relationship to resident pages, and trace the displayed value to the source field and unit conversion.
+
+### 4. Assemble the process table
+
+- **Question** How can observations taken at different times be combined into one table while processes can appear or exit?
+- **Depth** L3.
+- **Experiment** Enumerate visible PIDs, collect CPU samples over one interval, and attach the process metadata and RSS for the output. Decide how to handle incomplete observations and sort the resulting rows by CPU usage.
+- **Observable result** A controlled CPU-bound process ranks above a waiting process in a single run. A process that exits during sampling does not prevent the other rows from being displayed. The learner can explain how readings become rows and when a row has enough data for a CPU percentage.
+
+## Learning log and open questions
+
+The learning plan is agreed. Experiment results and acquired knowledge will be recorded here as the themes progress.
+
+- What should `100%` CPU represent on a machine with multiple logical CPUs?
+- How should the table represent a process whose second CPU sample or RSS is unavailable?
+
+## Optional follow-ups
+
+- Read `/proc/stat` and `/proc/meminfo` to compare system-wide CPU and memory summaries with the per-process measurements.
