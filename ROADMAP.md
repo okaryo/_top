@@ -10,7 +10,7 @@ The primary depth is **L3 (Design and Implementation)**. The first theme introdu
 
 | Milestone | Observable result | Status |
 | --- | --- | --- |
-| First snapshot | On Linux, the command prints PID, name, state, and RSS for a specified live process. The learner can match the output to its `/proc` entry. | Planned |
+| First snapshot | On Linux, the command prints PID, name, state, and RSS for a specified live process. The learner can match the output to its `/proc` entry. | Complete |
 | Core command | On Linux, the command samples multiple processes and prints one table sorted by CPU usage, with PID, name, state, CPU usage, and RSS. | Planned |
 
 ## Core learning themes
@@ -45,7 +45,14 @@ The primary depth is **L3 (Design and Implementation)**. The first theme introdu
 
 ## Learning log and open questions
 
-The learning plan is agreed. Experiment results and acquired knowledge will be recorded here as the themes progress.
+### Observations
+
+- In a Linux container, a background `sleep` process exposed `Name: sleep`, `State: S (sleeping)`, `Pid: 8`, and `VmRSS: 716 kB` in `/proc/8/status`. The `Pid` matched the shell’s `$!`. After `wait` returned, the status path was absent.
+- The manual observation unit is complete. The learner explained that a process can exit between checking its `/proc` directory and reading `status`.
+- The Go command matched all four fields from a live `sleep` process in a Linux container. It reported a read error after the process exited and was reaped. An exited child awaiting collection had a readable status with no `VmRSS`, and the command printed `RSS: unavailable`.
+- The learner explained that two runs can display different states because each reads the process state at a different point in time. The first snapshot milestone is complete.
+
+### Open questions
 
 - What should `100%` CPU represent on a machine with multiple logical CPUs?
 - How should the table represent a process whose second CPU sample or RSS is unavailable?

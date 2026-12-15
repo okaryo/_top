@@ -20,10 +20,13 @@ Outside the core scope are a TUI, interactive controls, continuous refresh, and 
 
 ## Status and how to run
 
-The learning plan is agreed. The Go command is pending. On Linux, you can inspect the fields for your current shell as a preview of the first milestone.
+The Go command currently prints a single process snapshot. On Linux, pass the PID of a running process. For a quick comparison, use the current shell from an interactive session.
 
 ```sh
+go run . "$$"
 awk '/^(Name|Pid|State|VmRSS):/ { print }' "/proc/$$/status"
 ```
+
+The command prints `VmRSS` as `RSS` in the kernel's reported unit. If the field is absent, it prints `RSS: unavailable`.
 
 See the [roadmap](ROADMAP.md) for the experiments, expected observations, and milestone status.
