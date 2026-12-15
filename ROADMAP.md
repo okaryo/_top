@@ -26,7 +26,7 @@ The primary depth is **L3 (Design and Implementation)**. The first theme introdu
 
 - **Question** How do cumulative CPU-time counters become a CPU usage percentage for a sampling interval?
 - **Depth** L3.
-- **Experiment** Read the same process’s user and system CPU-time counters from `/proc/<pid>/stat` twice. Relate the counter units to elapsed time, choose and document what `100%` means, and calculate CPU usage from the two observations. Compare a CPU-bound process with one that spends the interval waiting.
+- **Experiment** Read the same process’s user and system CPU-time counters from `/proc/<pid>/stat` twice. Convert the counter difference to seconds and divide by the elapsed time. One logical CPU running for the full interval counts as `100%`. Compare a CPU-bound process with one that spends the interval waiting.
 - **Observable result** The CPU-bound process shows higher usage over the same interval. The learner can trace one result from the raw readings to the displayed percentage and explain the chosen normalization.
 
 ### 3. Interpret per-process memory usage
@@ -51,10 +51,13 @@ The primary depth is **L3 (Design and Implementation)**. The first theme introdu
 - The manual observation unit is complete. The learner explained that a process can exit between checking its `/proc` directory and reading `status`.
 - The Go command matched all four fields from a live `sleep` process in a Linux container. It reported a read error after the process exited and was reaped. An exited child awaiting collection had a readable status with no `VmRSS`, and the command printed `RSS: unavailable`.
 - The learner explained that two runs can display different states because each reads the process state at a different point in time. The first snapshot milestone is complete.
+- In a Linux container, two reads of `/proc/<pid>/stat` about 1.58 seconds apart showed the busy shell's `utime` increase from 21 to 179 ticks while its `stime` stayed at 0. The sleeping process stayed at 2 user ticks and 0 system ticks. With `getconf CLK_TCK` reporting 100, the interval uses were about 100% and 0% when one logical CPU running for the full interval counts as 100%.
+- The CPU counter observation unit is complete. The learner explained why 1.25 seconds of CPU time across two threads in a one-second interval yields 125% on the chosen scale.
+- The Go command now takes two CPU samples and uses the actual elapsed time. In a Linux container, it reported 99.9% for a busy process named `busy ) loop` and 0.0% for `sleep`. The busy process name exercised parsing past spaces and a closing parenthesis in `comm`. When a target exited and was reaped between samples, the command returned a read error.
+- The Go CPU measurement unit is complete. The learner explained that dividing one second of CPU time by a requested one-second wait would report 100%, while dividing it by the actual 1.25-second sample interval gives 80%.
 
 ### Open questions
 
-- What should `100%` CPU represent on a machine with multiple logical CPUs?
 - How should the table represent a process whose second CPU sample or RSS is unavailable?
 
 ## Optional follow-ups

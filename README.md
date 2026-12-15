@@ -20,12 +20,14 @@ Outside the core scope are a TUI, interactive controls, continuous refresh, and 
 
 ## Status and how to run
 
-The Go command currently prints a single process snapshot. On Linux, pass the PID of a running process. For a quick comparison, use the current shell from an interactive session.
+The Go command currently prints information for one process, including its CPU usage over approximately one second. On Linux with Go 1.21 or newer, pass the PID of a running process. For a quick comparison of the status fields, use the current shell from an interactive session.
 
 ```sh
 go run . "$$"
 awk '/^(Name|Pid|State|VmRSS):/ { print }' "/proc/$$/status"
 ```
+
+The CPU percentage comes from two reads of `/proc/<pid>/stat`. One logical CPU running for the entire sample interval counts as 100%. The command reports an error if a sample cannot be read or if the process start time changes between samples.
 
 The command prints `VmRSS` as `RSS` in the kernel's reported unit. If the field is absent, it prints `RSS: unavailable`.
 

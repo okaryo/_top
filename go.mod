@@ -1,3 +1,3 @@
 module _top
 
-go 1.18
+go 1.21

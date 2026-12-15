@@ -5,6 +5,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"time"
 )
 
 type processStatus struct {
@@ -26,16 +27,44 @@ func main() {
 		os.Exit(2)
 	}
 
-	path := fmt.Sprintf("/proc/%d/status", pid)
-	data, err := os.ReadFile(path)
-	if err != nil {
+	if err := showProcess(pid); err != nil {
 		fmt.Fprintf(os.Stderr, "_top: %v\n", err)
 		os.Exit(1)
 	}
+}
 
+func showProcess(pid int) error {
+	clockTicks, err := clockTicksPerSecond()
+	if err != nil {
+		return err
+	}
+
+	statPath := fmt.Sprintf("/proc/%d/stat", pid)
+	before, err := readCPUSample(statPath)
+	if err != nil {
+		return err
+	}
+
+	statusPath := fmt.Sprintf("/proc/%d/status", pid)
+	data, err := os.ReadFile(statusPath)
+	if err != nil {
+		return err
+	}
 	status := parseStatus(string(data))
-	fmt.Printf("PID: %s\nName: %s\nState: %s\nRSS: %s\n",
-		status.pid, status.name, status.state, status.rss)
+
+	time.Sleep(time.Second)
+	after, err := readCPUSample(statPath)
+	if err != nil {
+		return err
+	}
+	cpu, err := cpuPercent(before, after, clockTicks)
+	if err != nil {
+		return fmt.Errorf("PID %d: %w", pid, err)
+	}
+
+	fmt.Printf("PID: %s\nName: %s\nState: %s\nRSS: %s\nCPU: %.1f%%\n",
+		status.pid, status.name, status.state, status.rss, cpu)
+	return nil
 }
 
 func parseStatus(data string) processStatus {
