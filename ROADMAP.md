@@ -33,7 +33,7 @@ The primary depth is **L3 (Design and Implementation)**. The first theme introdu
 
 - **Question** What does RSS measure, and how does the program turn the reported value into a column with a clear unit?
 - **Depth** L3.
-- **Experiment** Read RSS from `/proc/<pid>/status` and keep its units explicit during parsing and display. Use a small workload that maps a memory region and pauses before and after writing across it so RSS can be sampled at both stages.
+- **Experiment** Read RSS from `/proc/<pid>/status` and keep its units explicit during parsing and display. Run `go run ./examples/rss` on Linux to sample the same process before mapping a 32 MiB anonymous region, after mapping it, and after writing one byte per page.
 - **Observable result** The learner can compare the two readings, explain the observed RSS change and its relationship to resident pages, and trace the displayed value to the source field and unit conversion.
 
 ### 4. Assemble the process table
@@ -55,6 +55,10 @@ The primary depth is **L3 (Design and Implementation)**. The first theme introdu
 - The CPU counter observation unit is complete. The learner explained why 1.25 seconds of CPU time across two threads in a one-second interval yields 125% on the chosen scale.
 - The Go command now takes two CPU samples and uses the actual elapsed time. In a Linux container, it reported 99.9% for a busy process named `busy ) loop` and 0.0% for `sleep`. The busy process name exercised parsing past spaces and a closing parenthesis in `comm`. When a target exited and was reaped between samples, the command returned a read error.
 - The Go CPU measurement unit is complete. The learner explained that dividing one second of CPU time by a requested one-second wait would report 100%, while dividing it by the actual 1.25-second sample interval gives 80%.
+- In the Linux RSS example, mapping 32 MiB added 32768 kB to `VmSize` and left `VmRSS` at 5780 kB. Writing one byte per page left `VmSize` unchanged and raised `VmRSS` to 38632 kB. `RssAnon` rose by the same 32852 kB as `VmRSS`. These counters describe the entire process, so the increase can differ slightly from the size of the region.
+- The RSS observation unit is complete. In a follow-up run that wrote to the first half of the mapping, `VmSize` was 32768 kB above its initial value and `VmRSS` rose by 16400 kB. The learner explained that the second half was already mapped and could be written without a second `mmap`.
+- The Go command stores `VmRSS` as KiB and converts it to MiB for display. In a Linux container, `VmRSS: 840 kB` for a live `sleep` process displayed as `RSS: 0.82 MiB`. Sample status inputs confirmed that zero displays as `0.00 MiB`, an absent field displays as `unavailable`, and an invalid value or unit produces an error.
+- The RSS display unit and memory usage theme are complete. The learner explained that dividing 1536 KiB by 1024 as integers truncates the result to 1 MiB before conversion, so the program converts to floating point before dividing.
 
 ### Open questions
 

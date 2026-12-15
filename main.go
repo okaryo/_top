@@ -9,10 +9,10 @@ import (
 )
 
 type processStatus struct {
-	pid   string
-	name  string
-	state string
-	rss   string
+	pid    string
+	name   string
+	state  string
+	rssKiB *uint64
 }
 
 func main() {
@@ -50,7 +50,10 @@ func showProcess(pid int) error {
 	if err != nil {
 		return err
 	}
-	status := parseStatus(string(data))
+	status, err := parseStatus(string(data))
+	if err != nil {
+		return fmt.Errorf("%s: %w", statusPath, err)
+	}
 
 	time.Sleep(time.Second)
 	after, err := readCPUSample(statPath)
@@ -63,12 +66,12 @@ func showProcess(pid int) error {
 	}
 
 	fmt.Printf("PID: %s\nName: %s\nState: %s\nRSS: %s\nCPU: %.1f%%\n",
-		status.pid, status.name, status.state, status.rss, cpu)
+		status.pid, status.name, status.state, status.rssLabel(), cpu)
 	return nil
 }
 
-func parseStatus(data string) processStatus {
-	status := processStatus{rss: "unavailable"}
+func parseStatus(data string) (processStatus, error) {
+	var status processStatus
 	for _, line := range strings.Split(data, "\n") {
 		field, value, found := strings.Cut(line, ":\t")
 		if !found {
@@ -82,8 +85,24 @@ func parseStatus(data string) processStatus {
 		case "State":
 			status.state = value
 		case "VmRSS":
-			status.rss = strings.TrimSpace(value)
+			fields := strings.Fields(value)
+			if len(fields) != 2 || fields[1] != "kB" {
+				return processStatus{}, fmt.Errorf("invalid VmRSS field %q", value)
+			}
+			kib, err := strconv.ParseUint(fields[0], 10, 64)
+			if err != nil {
+				return processStatus{}, fmt.Errorf("invalid VmRSS value: %w", err)
+			}
+			// Linux uses the label kB for units of 1024 bytes here.
+			status.rssKiB = &kib
 		}
 	}
-	return status
+	return status, nil
+}
+
+func (status processStatus) rssLabel() string {
+	if status.rssKiB == nil {
+		return "unavailable"
+	}
+	return fmt.Sprintf("%.2f MiB", float64(*status.rssKiB)/1024)
 }

@@ -29,6 +29,6 @@ awk '/^(Name|Pid|State|VmRSS):/ { print }' "/proc/$$/status"
 
 The CPU percentage comes from two reads of `/proc/<pid>/stat`. One logical CPU running for the entire sample interval counts as 100%. The command reports an error if a sample cannot be read or if the process start time changes between samples.
 
-The command prints `VmRSS` as `RSS` in the kernel's reported unit. If the field is absent, it prints `RSS: unavailable`.
+The command displays `VmRSS` in MiB. Linux labels this field `kB` and uses 1024 bytes per unit. For example, `1536 kB` in `/proc` displays as `RSS: 1.50 MiB`. If the field is absent, the command prints `RSS: unavailable`.
 
 See the [roadmap](ROADMAP.md) for the experiments, expected observations, and milestone status.
