@@ -11,7 +11,7 @@ The primary depth is **L3 (Design and Implementation)**. The first theme introdu
 | Milestone | Observable result | Status |
 | --- | --- | --- |
 | First snapshot | On Linux, the command prints PID, name, state, and RSS for a specified live process. The learner can match the output to its `/proc` entry. | Complete |
-| Core command | On Linux, the command samples multiple processes and prints one table sorted by CPU usage, with PID, name, state, CPU usage, and RSS. | Planned |
+| Core command | On Linux, the command samples multiple processes and prints one table sorted by CPU usage, with PID, name, state, CPU usage, and RSS. | Complete |
 
 ## Core learning themes
 
@@ -40,12 +40,10 @@ The primary depth is **L3 (Design and Implementation)**. The first theme introdu
 
 - **Question** How can observations taken at different times be combined into one table while processes can appear or exit?
 - **Depth** L3.
-- **Experiment** Enumerate visible PIDs, collect CPU samples over one interval, and attach the process metadata and RSS for the output. Decide how to handle incomplete observations and sort the resulting rows by CPU usage.
+- **Experiment** Enumerate visible PIDs, take a first CPU sample for each, wait once, and read each remaining process's status and second CPU sample. Measure elapsed time per PID and sort by descending CPU usage, then ascending PID for exact ties. Skip rows without readable status or a valid pair of CPU samples. Keep rows whose status omits only RSS and display `unavailable` in that column.
 - **Observable result** A controlled CPU-bound process ranks above a waiting process in a single run. A process that exits during sampling does not prevent the other rows from being displayed. The learner can explain how readings become rows and when a row has enough data for a CPU percentage.
 
-## Learning log and open questions
-
-### Observations
+## Learning log
 
 - In a Linux container, a background `sleep` process exposed `Name: sleep`, `State: S (sleeping)`, `Pid: 8`, and `VmRSS: 716 kB` in `/proc/8/status`. The `Pid` matched the shell’s `$!`. After `wait` returned, the status path was absent.
 - The manual observation unit is complete. The learner explained that a process can exit between checking its `/proc` directory and reading `status`.
@@ -59,10 +57,10 @@ The primary depth is **L3 (Design and Implementation)**. The first theme introdu
 - The RSS observation unit is complete. In a follow-up run that wrote to the first half of the mapping, `VmSize` was 32768 kB above its initial value and `VmRSS` rose by 16400 kB. The learner explained that the second half was already mapped and could be written without a second `mmap`.
 - The Go command stores `VmRSS` as KiB and converts it to MiB for display. In a Linux container, `VmRSS: 840 kB` for a live `sleep` process displayed as `RSS: 0.82 MiB`. Sample status inputs confirmed that zero displays as `0.00 MiB`, an absent field displays as `unavailable`, and an invalid value or unit produces an error.
 - The RSS display unit and memory usage theme are complete. The learner explained that dividing 1536 KiB by 1024 as integers truncates the result to 1 MiB before conversion, so the program converts to floating point before dividing.
-
-### Open questions
-
-- How should the table represent a process whose second CPU sample or RSS is unavailable?
+- Two enumerations of numeric directories in a Linux container's `/proc` found a busy shell (PID 7) at 5 and 106 CPU ticks and a waiting process (PID 8) at 0 ticks in both samples. Each kept the same start time. A reaped child (PID 9) appeared only in the first sample, and a newly started child (PID 15) appeared only in the second. Only a pair of samples from the same process supports an interval CPU percentage.
+- The process enumeration unit is complete. The learner explained that the newly started process had no interval CPU measurement because it had no first sample, even though its second counter read zero.
+- In a Linux container, the Go table placed the busy process (100.4%) above `sleep` (0.0%). It omitted a child that disappeared during the wait and one that started during the wait, while retaining an unreaped child with `RSS` shown as `unavailable`. The no-argument table and single-PID mode were both exercised.
+- The process table unit and core milestone are complete. The learner explained that running the single-PID command 100 times in sequence would put about 100 seconds between the first and last measurements. Sampling in two passes with one shared wait lets the rows describe roughly the same period.
 
 ## Optional follow-ups
 

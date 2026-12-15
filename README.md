@@ -20,15 +20,23 @@ Outside the core scope are a TUI, interactive controls, continuous refresh, and 
 
 ## Status and how to run
 
-The Go command currently prints information for one process, including its CPU usage over approximately one second. On Linux with Go 1.21 or newer, pass the PID of a running process. For a quick comparison of the status fields, use the current shell from an interactive session.
+The core learning path is complete. The one-shot process table and single-PID mode were verified in a Linux container.
+
+On Linux with Go 1.21 or newer, run the command without arguments to print a table of processes in descending CPU usage order.
+
+```sh
+go run .
+```
+
+Pass a PID to inspect a single process. For a quick comparison of the status fields, use the current shell from an interactive session.
 
 ```sh
 go run . "$$"
 awk '/^(Name|Pid|State|VmRSS):/ { print }' "/proc/$$/status"
 ```
 
-The CPU percentage comes from two reads of `/proc/<pid>/stat`. One logical CPU running for the entire sample interval counts as 100%. The command reports an error if a sample cannot be read or if the process start time changes between samples.
+The CPU percentage comes from two reads of `/proc/<pid>/stat` about one second apart. One logical CPU running for the entire sample interval counts as 100%. The table uses one shared wait and reports rows with readable status and matching CPU samples. Single-PID mode reports an error if a sample cannot be read or if the process start time changes between samples.
 
-The command displays `VmRSS` in MiB. Linux labels this field `kB` and uses 1024 bytes per unit. For example, `1536 kB` in `/proc` displays as `RSS: 1.50 MiB`. If the field is absent, the command prints `RSS: unavailable`.
+The command displays `VmRSS` in MiB. Linux labels this field `kB` and uses 1024 bytes per unit. For example, `1536 kB` in `/proc` displays as `1.50 MiB`. If the field is absent, the RSS value displays as `unavailable`.
 
 See the [roadmap](ROADMAP.md) for the experiments, expected observations, and milestone status.

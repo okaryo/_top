@@ -16,18 +16,22 @@ type processStatus struct {
 }
 
 func main() {
-	if len(os.Args) != 2 {
-		fmt.Fprintln(os.Stderr, "Usage: _top PID")
+	var err error
+	switch len(os.Args) {
+	case 1:
+		err = showProcessTable()
+	case 2:
+		pid, parseErr := strconv.Atoi(os.Args[1])
+		if parseErr != nil || pid <= 0 {
+			fmt.Fprintf(os.Stderr, "_top: PID must be a positive integer, got %q\n", os.Args[1])
+			os.Exit(2)
+		}
+		err = showProcess(pid)
+	default:
+		fmt.Fprintln(os.Stderr, "Usage: _top [PID]")
 		os.Exit(2)
 	}
-
-	pid, err := strconv.Atoi(os.Args[1])
-	if err != nil || pid <= 0 {
-		fmt.Fprintf(os.Stderr, "_top: PID must be a positive integer, got %q\n", os.Args[1])
-		os.Exit(2)
-	}
-
-	if err := showProcess(pid); err != nil {
+	if err != nil {
 		fmt.Fprintf(os.Stderr, "_top: %v\n", err)
 		os.Exit(1)
 	}
@@ -39,24 +43,18 @@ func showProcess(pid int) error {
 		return err
 	}
 
-	statPath := fmt.Sprintf("/proc/%d/stat", pid)
-	before, err := readCPUSample(statPath)
+	before, err := readCPUSample(pid)
 	if err != nil {
 		return err
 	}
 
-	statusPath := fmt.Sprintf("/proc/%d/status", pid)
-	data, err := os.ReadFile(statusPath)
+	status, err := readProcessStatus(pid)
 	if err != nil {
 		return err
 	}
-	status, err := parseStatus(string(data))
-	if err != nil {
-		return fmt.Errorf("%s: %w", statusPath, err)
-	}
 
-	time.Sleep(time.Second)
-	after, err := readCPUSample(statPath)
+	time.Sleep(sampleInterval)
+	after, err := readCPUSample(pid)
 	if err != nil {
 		return err
 	}
@@ -65,9 +63,22 @@ func showProcess(pid int) error {
 		return fmt.Errorf("PID %d: %w", pid, err)
 	}
 
-	fmt.Printf("PID: %s\nName: %s\nState: %s\nRSS: %s\nCPU: %.1f%%\n",
+	_, err = fmt.Printf("PID: %s\nName: %s\nState: %s\nRSS: %s\nCPU: %.1f%%\n",
 		status.pid, status.name, status.state, status.rssLabel(), cpu)
-	return nil
+	return err
+}
+
+func readProcessStatus(pid int) (processStatus, error) {
+	path := fmt.Sprintf("/proc/%d/status", pid)
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return processStatus{}, err
+	}
+	status, err := parseStatus(string(data))
+	if err != nil {
+		return processStatus{}, fmt.Errorf("%s: %w", path, err)
+	}
+	return status, nil
 }
 
 func parseStatus(data string) (processStatus, error) {

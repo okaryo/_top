@@ -10,13 +10,16 @@ import (
 	"time"
 )
 
+const sampleInterval = time.Second
+
 type cpuSample struct {
 	sampledAt  time.Time
 	cpuTicks   uint64
 	startTicks uint64
 }
 
-func readCPUSample(path string) (cpuSample, error) {
+func readCPUSample(pid int) (cpuSample, error) {
+	path := fmt.Sprintf("/proc/%d/stat", pid)
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return cpuSample{}, err
